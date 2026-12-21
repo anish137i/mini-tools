@@ -39,7 +39,8 @@
             "backgroundColor": "#08090a"
           }
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,

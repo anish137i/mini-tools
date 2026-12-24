@@ -9,6 +9,7 @@ import {
   Linking,
 } from "react-native";
 import { Link, useRouter } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Theme } from "@/constants/theme";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -50,50 +51,52 @@ export default function HomeScreen() {
   const router = useRouter();
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.header}>
-        <Image
-          source={require("@/assets/images/logo.jpg")}
-          style={styles.logo}
-          resizeMode="contain"
-        />
-        <Text style={styles.title}>All Tools</Text>
-        <Text style={styles.subtitle}>Select a calculator to get started</Text>
-      </View>
+    <SafeAreaView style={styles.container} edges={["top"]}>
+      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+        <View style={styles.header}>
+          <Image
+            source={require("@/assets/images/splash-icon.png")}
+            style={styles.logo}
+            resizeMode="contain"
+          />
+          <Text style={styles.title}>All Tools</Text>
+          <Text style={styles.subtitle}>Select a calculator to get started</Text>
+        </View>
 
-      <View style={styles.grid}>
-        {tools.map((tool) => (
-          <TouchableOpacity
-            key={tool.route}
-            style={styles.card}
-            activeOpacity={0.7}
-            onPress={() => router.push(tool.route as any)}
-          >
-            <View
-              style={[
-                styles.iconContainer,
-                { backgroundColor: tool.color + "15" },
-              ]}
+        <View style={styles.grid}>
+          {tools.map((tool) => (
+            <TouchableOpacity
+              key={tool.route}
+              style={styles.card}
+              activeOpacity={0.7}
+              onPress={() => router.push(tool.route as any)}
             >
-              <Ionicons name={tool.icon} size={32} color={tool.color} />
-            </View>
-            <Text style={styles.cardTitle}>{tool.name}</Text>
-            <Text style={styles.cardAction}>
-              Start <Ionicons name="chevron-forward" size={14} />
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+              <View
+                style={[
+                  styles.iconContainer,
+                  { backgroundColor: tool.color + "15" },
+                ]}
+              >
+                <Ionicons name={tool.icon} size={32} color={tool.color} />
+              </View>
+              <Text style={styles.cardTitle}>{tool.name}</Text>
+              <Text style={styles.cardAction}>
+                Start <Ionicons name="chevron-forward" size={14} />
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
 
-      <TouchableOpacity
-        onPress={() => Linking.openURL("https://anishmandal.in")}
-        style={styles.footer}
-      >
-        <Text style={styles.footerText}>
-          Created by <Text style={styles.footerLink}>Anish Mandal</Text>
-        </Text>
-      </TouchableOpacity>
-    </ScrollView>
+        <TouchableOpacity
+          onPress={() => Linking.openURL("https://anishmandal.in")}
+          style={styles.footer}
+        >
+          <Text style={styles.footerText}>
+            Created by <Text style={styles.footerLink}>Anish Mandal</Text>
+          </Text>
+        </TouchableOpacity>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 

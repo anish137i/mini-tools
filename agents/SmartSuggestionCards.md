@@ -5,7 +5,7 @@ Analyze the existing codebase (components, EMI calculation logic, and any agent/
 ---
 
 #### 1. Calculation Logic Requirements
-Create or extend the loan simulation utility (e.g., `simulateLoan` / amortization helper) using the current loan inputs (`principal`, `annualRate`, `tenureMonths`, `baseEmi`). Run all simulations against the baseline schedule assuming extra payments reduce **tenure** (not EMI).
+Create or extend the emi.tsx using the current loan inputs (`principal`, `annualRate`, `tenureMonths`, `baseEmi`). Run all simulations against the baseline schedule assuming extra payments reduce **tenure** (not EMI).
 
 Automatically compute these 3 preset strategies:
 1. **Card 1 — Monthly Top-Up (Round-Up):**
@@ -51,3 +51,42 @@ After implementing and verifying the feature, locate all existing `.md` files in
 - Verify calculations with sample values (e.g., ₹27,00,000 principal, 10.5% p.a., 20-year tenure) to confirm accurate months and interest saved.
 - Run the project's lint/type-check/build command to ensure zero TypeScript or rendering errors.
 - Summarize the files created/modified and the exact `.md` files updated.
+
+---
+
+## Implementation Reference
+
+> Maintained for future agent runs to keep EMI simulation logic and UI conventions consistent.
+
+### File Paths & Exports
+
+- **Simulation utility:** `utils/loanSimulation.ts`
+  - Constant: `MAX_SIMULATION_MONTHS = 600`
+  - Types: `SmartStrategyId`, `SimulateLoanInput`, `LoanSimulationResult`, `SmartSuggestion`
+  - Functions:
+    - `formatCurrencyINR(value: number): string` — Rounds and formats using `en-IN` locale with `₹` prefix (`₹1,25,000`).
+    - `formatDuration(totalMonths: number, compact?: boolean): string` — Formats months into years/months, omitting zero years or zero months (`"8 months"`, `"2 years"`, `"3 years 4 months"`).
+    - `calculateMonthlyTopUp(baseEmi: number): { targetEmi: number; extraMonthly: number }` — Rounds `baseEmi` up to the nearest ₹1,000; if `targetEmi - baseEmi < 200`, adds another ₹1,000.
+    - `simulateLoan(input: SimulateLoanInput): LoanSimulationResult` — Month-by-month amortization loop reducing **tenure** (not EMI). Supports `extraMonthly`, `extraEmiEvery12Months` (`month % 12 === 0`), and `annualStepUpRate` (applied starting month 13 via `month > 1 && (month - 1) % 12 === 0`). Loop capped at `min(maxMonths, 600)`.
+    - `buildSmartSuggestions(params: { principal: number; annualRate: number; tenureMonths: number; baseEmi: number }): SmartSuggestion[]` — Runs baseline and 3 preset strategies and returns only suggestions with meaningful savings.
+- **UI component:** `components/SmartSuggestionCards.tsx`
+  - Exports `SmartSuggestionCards` and `SmartSuggestionCardsProps` (`suggestions`, `selectedId`, `onSelect`).
+- **Screen integration:** `app/emi.tsx`
+  - Sanitizes commas from numeric inputs (`replace(/,/g, '')`), computes integer `tenureMonths = Math.round(years * 12)`, memoizes `suggestions` via `buildSmartSuggestions`, supports tap-to-preview in the `EMI Summary` `ResultCard`, and resets selection if inputs change or hide the active strategy.
+
+### Edge-Case Rules
+
+1. Invalid, zero, or negative inputs return `{ months: 0, totalInterest: 0, totalPaid: 0, remainingBalance: 0, capped: false }` or `[]` without looping infinitely.
+2. Simulation loop is always capped at `MAX_SIMULATION_MONTHS` (600 months).
+3. Annual strategies (`extra-emi-yearly` and `annual-step-up`) are skipped when `Math.round(tenureMonths) < 12`.
+4. Any strategy with `monthsSaved <= 0` or `capped === true` is omitted cleanly (never renders "0 years saved").
+5. Durations omit zero units (e.g., `"Save 8 months"`, not `"Save 0 years 8 months"`).
+6. Final payment is capped at `balance + interest` so balance never goes negative.
+
+### UI & Styling Conventions
+
+- Uses React Native `StyleSheet` and tokens from `constants/theme.ts` (`Theme.colors`, `Theme.spacing`, `Theme.borderRadius`, `Theme.shadows`) plus `Ionicons` from `@expo/vector-icons` (no Tailwind/NativeWind).
+- Responsive layout via `useWindowDimensions()`: 3-column row when `width >= 768`, stacked single column on mobile (`width < 768`).
+- Strategy accent tokens: Monthly Round-Up (`Theme.colors.primary`), 1 Extra EMI / Year (`Theme.colors.secondary`), 5% Annual Step-Up (`Theme.colors.success`).
+- Clicking a card toggles preview mode in the primary `ResultCard` and shows a subtle tinted active border/background with an `"Applied"` indicator and `"Reset preview"` link.
+- Footnote directly below the grid states that savings assume extra payments go toward **tenure reduction** and exclude lender-specific prepayment charges (typically fixed-rate loans).

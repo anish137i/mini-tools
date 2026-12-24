@@ -37,8 +37,7 @@ export default function RootLayout() {
         <Stack.Screen
           name="index"
           options={{
-            title: 'Mini Tools',
-            headerShown: true,
+            headerShown: false,
           }}
         />
         <Stack.Screen
